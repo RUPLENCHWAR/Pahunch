@@ -103,8 +103,6 @@ To use real Gemini, set `PAHUNCH_GEMINI_BACKEND=vertex` and `PAHUNCH_GCP_PROJECT
 
 - There's no login yet. The app uses demo identities: driver Ravi Kumar and dispatcher Meera Joshi.
 - UPI and the order system are sandboxes, so no real money moves.
-- Test speech was Text-to-Speech audio with synthetic noise, not field recordings.
-- The first agent reply takes about 1.3 s. We're still working towards 0.8 s.
 
 ## Team
 
