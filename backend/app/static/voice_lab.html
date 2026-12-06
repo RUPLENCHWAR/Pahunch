@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pahunch · Voice Lab</title>
+<style>
+  :root { --ink:#16201b; --muted:#5b6b62; --line:#dfe6e1; --bg:#f6f8f6; --brand:#0f6b4f; --warn:#b4541b; --bad:#a32424; }
+  * { box-sizing:border-box }
+  body { margin:0; font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg) }
+  header { padding:14px 18px; background:var(--brand); color:#fff; display:flex; gap:12px; align-items:baseline; flex-wrap:wrap }
+  header b { font-size:18px } header span { opacity:.85; font-size:13px }
+  main { max-width:980px; margin:0 auto; padding:16px; display:grid; gap:14px; grid-template-columns:1fr 1fr }
+  @media (max-width:800px){ main { grid-template-columns:1fr } }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px }
+  .card h2 { margin:0 0 10px; font-size:14px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted) }
+  label { font-size:13px; color:var(--muted); display:block; margin:6px 0 3px }
+  select,input { width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px; font:inherit }
+  .row { display:flex; gap:8px; align-items:center; margin-top:10px; flex-wrap:wrap }
+  button { padding:10px 16px; border-radius:999px; border:0; font:600 15px system-ui; cursor:pointer; background:var(--brand); color:#fff }
+  button.secondary { background:#e8efe9; color:var(--ink) } button:disabled { opacity:.45; cursor:default }
+  .mic { width:64px; height:64px; border-radius:50%; font-size:26px }
+  .mic.live { background:var(--bad); box-shadow:0 0 0 6px rgba(163,36,36,.15) }
+  #meter { flex:1; height:10px; background:#e8efe9; border-radius:5px; overflow:hidden } #meter i { display:block; height:100%; width:0; background:var(--brand) }
+  .stat { display:inline-block; padding:4px 10px; border-radius:999px; background:#e8efe9; font-size:13px; margin:2px 4px 2px 0 }
+  .stat.good { background:#dcf1e6 } .stat.warn { background:#fbe9d9 } .stat.bad { background:#f6dada }
+  #log, #tools { height:340px; overflow:auto; font-size:14px }
+  .t { margin:6px 0; padding:8px 10px; border-radius:10px; max-width:92% }
+  .t.driver { background:#eef3ff; margin-left:auto } .t.agent { background:#eaf6ef } .t.sys { color:var(--muted); font-size:12px; background:none; padding:2px 0 }
+  .tool { border-left:3px solid var(--brand); padding:6px 8px; margin:6px 0; background:#fafcfa; font:12px ui-monospace,Menlo,monospace; white-space:pre-wrap; word-break:break-word }
+  .tool.err { border-color:var(--bad) }
+  .wide { grid-column:1/-1 }
+  .step { display:flex; gap:8px; font-size:13px; padding:3px 0; border-bottom:1px dashed var(--line) }
+  .step b { min-width:74px; font-weight:600 } .s-done b { color:var(--brand) } .s-waiting b, .s-blocked b { color:var(--warn) }
+  .s-failed b, .s-reversed b { color:var(--bad) } .s-pending b, .s-skipped b { color:var(--muted) }
+  .money { display:grid; grid-template-columns:1fr 1fr; gap:4px 12px; font-size:13px; margin:8px 0 }
+  .hint { font-size:13px; color:var(--muted) }
+  .ap { border:1px solid var(--line); border-left:4px solid var(--warn); border-radius:10px; padding:10px 12px; margin:8px 0; background:#fffdf9 }
+  .ap h3 { margin:0 0 4px; font-size:15px } .ap .why { color:var(--warn); font-weight:600 }
+  .ap dl { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:4px 12px; margin:8px 0; font-size:13px }
+  .ap dt { color:var(--muted) } .ap dd { margin:0; font-weight:600 } .ap .act { background:#f2f7f3; padding:6px 8px; border-radius:6px; font-size:13px }
+  .ap .clock { float:right; font:600 13px ui-monospace,Menlo,monospace; color:var(--warn) } .ap.done { border-left-color:var(--line); background:#fafafa }
+  .ap .err { color:var(--bad); font-size:13px; margin-top:6px }
+  .rb { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:8px 0; background:#f7faff }
+  .rb dl { display:grid; grid-template-columns:auto 1fr; gap:3px 12px; margin:6px 0 0; font-size:14px } .rb dt { color:var(--muted) } .rb dd { margin:0; font-weight:600 }
+  .undo { display:flex; align-items:center; gap:12px; margin:10px 0; padding:10px 12px; border-radius:10px; background:#fff6ec; border:1px solid #f1d2b3 }
+  .undo b.t { font:700 22px ui-monospace,Menlo,monospace; color:var(--warn); min-width:48px } .undo button { background:var(--warn) }
+  .undone { margin:10px 0; padding:10px 12px; border-radius:10px; background:#eef3ff }
+</style>
+</head>
+<body>
+<header><b>Pahunch · Voice Lab</b><span>Real microphone → backend → Gemini Live → tools → spoken reply. Payments are sandbox.</span></header>
+<main>
+  <section class="card">
+    <h2>Session</h2>
+    <label for="driver">Driver</label><select id="driver"></select>
+    <label for="lang">Language</label>
+    <select id="lang">
+      <option value="">Driver's preference</option>
+      <option value="hinglish">Hinglish</option><option value="hi-IN">Hindi</option><option value="en-IN">English</option>
+      <option value="mr-IN">Marathi</option><option value="gu-IN">Gujarati</option>
+    </select>
+    <div class="row">
+      <button id="connect">Connect</button>
+      <button id="disconnect" class="secondary" disabled>End</button>
+      <button id="reset" class="secondary" title="Reset demo data to the start of the day">Reset demo data</button>
+    </div>
+    <div class="row">
+      <button id="mic" class="mic" disabled title="Tap to talk / mute">🎤</button>
+      <div id="meter"><i></i></div>
+    </div>
+    <div class="row"><input id="text" placeholder="Or type (fallback)…" disabled><button id="send" class="secondary" disabled>Send</button></div>
+    <p class="hint">Phase 6: after saving, an Undo button counts down 60 s (server-checked) – press it or say “undo”.<br>Phase 5 approvals: short payment “… ₹15,000 cash liya, baaki baad mein” · damage above ₹5,000 “Patel Kirana: 7 tin diye, 3 damage, ₹14,000 cash” · unclear audio is asked once, then goes to the dispatcher.<br>Phase 4 test: “Sharma Traders ka order deliver ho gaya, 40 cartons… nahi nahi, 38, do damage the. ₹12,000 cash liya, baaki UPI pe bhejo.” Then “haan”. Approval path: say “baaki baad mein” instead of the UPI part, say “haan”, then press Approve on the right. Paid-by-QR test: “… ₹12,000 cash liya, baaki UPI se mil gaya” → verify it on the right. Press “Reset demo data” between tries.</p>
+  </section>
+  <section class="card">
+    <h2>Measured</h2>
+    <div id="stats"><span class="stat">not connected</span></div>
+    <p class="hint"><b>Server</b>: last loud mic frame reaching the backend → first reply audio from Gemini (includes the end-of-speech wait and any tool time).<br>
+      <b>Client</b>: last loud mic frame in this browser → first reply audio arriving here (adds the network both ways).<br>
+      Every number here is measured live; nothing is estimated.</p>
+    <div id="turns" class="hint"></div>
+  </section>
+  <section class="card"><h2>Conversation</h2><div id="log"></div></section>
+  <section class="card"><h2>Tool calls (executed on the server)</h2><div id="tools"></div></section>
+  <section class="card"><h2>Delivery workflow (from the database)</h2><div id="wf" class="hint">No delivery yet.</div></section>
+  <section class="card"><h2>Dispatcher (sandbox console) <span id="dlive" class="hint">· connecting…</span></h2>
+    <div id="queue" class="hint">No approvals waiting.</div><div id="disp"></div><div id="recent"></div>
+    <p class="hint">Live over the dispatcher WebSocket. One click decides – the details come from the database. Unanswered requests time out and nothing is executed.</p></section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const api = (p, o) => fetch(p, o).then(r => r.ok ? r.json() : r.json().then(e => Promise.reject(e)));
+const VOICED = 500 / 32768;           // same threshold as the server (PCM16 RMS 500)
+let ws, inCtx, outCtx, micStream, worklet, playHead = 0, sources = [], micOn = false;
+let lastVoiced = null, awaiting = false, latencies = { server: [], client: [] };
+let lastAudioAt = 0, staleAudio = false;   // audio still arriving from the reply the driver talked over is never timed
+
+function line(role, text) {
+  const last = $("log").lastElementChild;
+  if (last && last.dataset.role === role && role !== "sys" && !last.dataset.closed) { last.textContent += text; }
+  else { const d = document.createElement("div"); d.className = "t " + role; d.dataset.role = role; d.textContent = text; $("log").append(d); }
+  $("log").scrollTop = 1e9;
+}
+function closeLines() { [...$("log").children].forEach(c => c.dataset.closed = "1"); }
+function tool(text, err) { const d = document.createElement("div"); d.className = "tool" + (err ? " err" : ""); d.textContent = text; $("tools").append(d); $("tools").scrollTop = 1e9; }
+function pct(a, p) { if (!a.length) return "–"; const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; }
+function stats(extra) {
+  const cls = (v) => v === "–" ? "" : v < 1000 ? "good" : v < 2000 ? "warn" : "bad";
+  const s = latencies.server, c = latencies.client;
+  $("stats").innerHTML = (extra || "") +
+    `<span class="stat ${cls(s.at(-1) ?? "–")}">server last ${s.at(-1) ?? "–"} ms</span>` +
+    `<span class="stat">server p50 ${pct(s, .5)} / p90 ${pct(s, .9)} ms (n=${s.length})</span>` +
+    `<span class="stat ${cls(c.at(-1) ?? "–")}">client last ${c.at(-1) ?? "–"} ms</span>` +
+    `<span class="stat">client p50 ${pct(c, .5)} / p90 ${pct(c, .9)} ms (n=${c.length})</span>`;
+}
+
+async function loadDrivers() {
+  const drivers = await api("/api/v1/drivers");
+  $("driver").innerHTML = drivers.map(d => `<option value="${d.id}">${d.name} (${d.code}, ${d.preferred_language})</option>`).join("");
+}
+
+// ---- audio out: PCM16 24 kHz, scheduled back-to-back; flushed on interruption
+function playPcm(buf) {
+  if (!outCtx) return;
+  const pcm = new Int16Array(buf); const f = new Float32Array(pcm.length);
+  for (let i = 0; i < pcm.length; i++) f[i] = pcm[i] / 32768;
+  const b = outCtx.createBuffer(1, f.length, 24000); b.copyToChannel(f, 0);
+  const src = outCtx.createBufferSource(); src.buffer = b; src.connect(outCtx.destination);
+  const at = Math.max(outCtx.currentTime + 0.02, playHead); src.start(at); playHead = at + b.duration;
+  sources.push(src); src.onended = () => { sources = sources.filter(s => s !== src); };
+}
+function flush() { sources.forEach(s => { try { s.stop(); } catch {} }); sources = []; playHead = 0; }
+
+// ---- audio in: AudioContext at 16 kHz, worklet posts 40 ms PCM16 frames
+const WORKLET = `class Mic extends AudioWorkletProcessor {
+  constructor(){ super(); this.buf = new Int16Array(640); this.n = 0; }
+  process(inputs){ const ch = inputs[0][0]; if (!ch) return true; let sum = 0;
+    for (let i = 0; i < ch.length; i++){ const v = Math.max(-1, Math.min(1, ch[i])); sum += v*v;
+      this.buf[this.n++] = v < 0 ? v * 0x8000 : v * 0x7fff;
+      if (this.n === this.buf.length){ this.port.postMessage({ pcm: this.buf.buffer.slice(0), rms: Math.sqrt(sum / ch.length) }, ); this.n = 0; } }
+    return true; } }
+registerProcessor("pahunch-mic", Mic);`;
+
+async function startMic() {
+  micStream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  inCtx = new AudioContext({ sampleRate: 16000 });
+  await inCtx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET], { type: "application/javascript" })));
+  const srcNode = inCtx.createMediaStreamSource(micStream);
+  worklet = new AudioWorkletNode(inCtx, "pahunch-mic");
+  worklet.port.onmessage = ({ data }) => {
+    $("meter").firstElementChild.style.width = Math.min(100, data.rms * 400) + "%";
+    if (!micOn || !ws || ws.readyState !== 1) return;
+    if (data.rms >= VOICED) { if (!awaiting && performance.now() - lastAudioAt < 400) staleAudio = true; lastVoiced = performance.now(); awaiting = true; }
+    ws.send(data.pcm);
+  };
+  srcNode.connect(worklet);
+}
+
+async function connect() {
+  $("connect").disabled = true; $("log").innerHTML = ""; $("tools").innerHTML = ""; latencies = { server: [], client: [] };
+  outCtx = new AudioContext({ sampleRate: 24000 });
+  try { await startMic(); } catch (e) { line("sys", "Microphone blocked: " + e.message + " — you can still type."); }
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  ws = new WebSocket(`${proto}://${location.host}/ws/driver`); ws.binaryType = "arraybuffer";
+  ws.onopen = () => ws.send(JSON.stringify({ type: "start", driver_id: $("driver").value, language: $("lang").value || null }));
+  ws.onmessage = ({ data }) => {
+    if (data instanceof ArrayBuffer) {
+      if (awaiting && lastVoiced && !staleAudio) { latencies.client.push(Math.round(performance.now() - lastVoiced)); awaiting = false; stats(); }
+      lastAudioAt = performance.now();
+      playPcm(data); return;
+    }
+    const m = JSON.parse(data);
+    switch (m.type) {
+      case "ready": line("sys", `Connected to ${m.model} (${m.language}) in ${m.connect_ms} ms. Tap 🎤 and speak.`);
+        $("mic").disabled = $("text").disabled = $("send").disabled = $("disconnect").disabled = false; stats(`<span class="stat good">connected ${m.connect_ms} ms</span>`); setMic(true); break;
+      case "transcript": line(m.role, m.text); break;
+      case "turn_complete": staleAudio = false; closeLines(); break;
+      case "interrupted": staleAudio = false; flush(); line("sys", "↯ interrupted — listening"); closeLines(); break;
+      case "latency": latencies.server.push(m.first_audio_ms); stats(); break;
+      case "tool_call": tool(`→ ${m.name}(${JSON.stringify(m.args)})`); break;
+      case "delivery": if (m.delivery?.delivery_id) showDelivery(m.delivery.delivery_id); break;
+      case "workflow_update": line("sys", `Backend: ${m.order} is now ${m.status} (decided by ${m.by || "system"}).`); break;
+      case "tool_result": tool(`← ${m.name} ${m.ok ? "ok" : "REFUSED"} in ${m.duration_ms ?? "?"} ms\n${JSON.stringify(m.result?.ok ? pick(m.result) : m.result, null, 1)}`, !m.ok); break;
+      case "reconnecting": line("sys", `Connection dropped — reconnecting (attempt ${m.attempt})…`); break;
+      case "resumed": line("sys", `Resumed session in ${m.connect_ms} ms.`); break;
+      case "error": line("sys", `Error ${m.code}: ${m.message}`); break;
+      case "closed": line("sys", `Session closed (${m.reason}). Turns: ${m.turns}, reconnects: ${m.reconnects}.`); teardown(); break;
+    }
+  };
+  ws.onclose = () => teardown();
+}
+let lastDelivery = null;
+async function showDelivery(id) {
+  lastDelivery = id;
+  const d = await api(`/api/v1/deliveries/${id}`);
+  const st = d.settlement, p = st.payment, inr = (x) => "₹" + (x / 100).toLocaleString("en-IN");
+  $("wf").innerHTML = `<div><b>${d.order_code} · ${d.customer_name}</b> — status <b>${d.status}</b>${d.driver_confirmed_at ? " · driver confirmed" : ""}</div>
+    <div class="money"><span>Delivery: <b>${st.delivery}</b> (${st.accepted_qty} accepted, ${st.damaged_qty} damaged, ${st.returned_qty} returned)</span>
+    <span>Damage claim: <b>${st.claim}</b></span><span>Payment: <b>${p.status}</b> — due ${inr(p.due_paise)}, cash ${inr(p.cash_received_paise)}</span>
+    <span>UPI link sent ${inr(p.upi_requested_paise)}, reported at shop ${inr(p.upi_reported_paise)} (unverified), received ${inr(p.upi_received_paise)}, pending ${inr(p.upi_pending_paise)}${p.short_paise ? ", short/owed " + inr(p.short_paise) : ""}</span>
+    <span>Reconciled: <b>${st.reconciled ? "yes" : "no"}</b></span><span class="hint">${st.basis}</span></div>` +
+    d.workflow.map(w => `<div class="step s-${w.status}"><b>${w.status}</b><span>${w.label}</span></div>`).join("") +
+    (d.confirmation && ["needs_clarification", "pending_approval", "pending_confirmation"].includes(d.status) ? `<div class="rb"><b>Read-back before saving</b> (agent says this in the driver's language)<dl>
+      <dt>Delivered</dt><dd>${d.confirmation.delivered_qty} ${d.confirmation.unit}s</dd><dt>Damaged</dt><dd>${d.confirmation.damaged_qty}</dd>
+      <dt>Cash</dt><dd>${inr(d.confirmation.cash_paise)}</dd>
+      <dt>UPI</dt><dd>${d.confirmation.upi_kind === "sandbox_link" ? inr(d.confirmation.upi_requested_paise) + " request – sandbox link, NOT a payment" : d.confirmation.upi_kind === "paid_at_shop" ? inr(d.upi_paise) + " paid at the shop (to be verified)" : "none"}</dd>
+      <dt>Approvals</dt><dd>${d.confirmation.approval_status}</dd><dt>Claim</dt><dd>${d.confirmation.claim_status}</dd></dl></div>` : "") +
+    (d.final_summary ? `<p><b>Final summary:</b> ${d.final_summary}</p>` : "") +
+    (d.status === "committed" && d.undo_seconds_left > 0 ? `<div class="undo"><b class="t" id="undoT">${d.undo_seconds_left}s</b>
+      <span style="flex:1">Undo window (checked by the server). The driver can also say “undo”.</span><button id="undoB" onclick="undoNow('${d.id}')">Undo</button></div>` : "") +
+    (d.status === "committed" && d.undo_seconds_left === 0 ? `<p class="hint">Undo window closed – the closure is final.</p>` : "") +
+    (d.status === "undone" && d.undo_summary ? `<div class="undone"><b>Undone.</b> ${d.undo_summary}</div>` : "") +
+    (d.upi_mode === "link" && d.upi_link && d.upi_link.status !== "paid" && d.status === "committed" ? `<button class="secondary" onclick="payUpi('${d.upi_link.provider_ref}')">Simulate customer paying UPI (sandbox)</button>` : "");
+  undoDeadline = d.status === "committed" && d.undo_seconds_left > 0 ? Date.now() + d.undo_seconds_left * 1000 : 0;
+  const reported = d.payments.filter(x => x.method === "upi" && x.status === "reported");
+  const html = reported.map(x => `<div style="margin:6px 0"><b>UPI paid at shop (reported by driver)</b>: ₹${(x.amount_paise/100).toLocaleString("en-IN")} · ref ${x.provider_ref}<br>
+    <button onclick="verifyUpi('${x.id}','received')">Verified – received</button> <button class="secondary" onclick="verifyUpi('${x.id}','not_received')">Not received</button></div>`).join("");
+  $("disp").innerHTML = html;
+}
+// ---------------------------------------------------------------- undo (Phase 6)
+let undoDeadline = 0;
+setInterval(() => {
+  const t = $("undoT"); if (!t || !undoDeadline) return;
+  const left = Math.max(0, Math.ceil((undoDeadline - Date.now()) / 1000));
+  t.textContent = left + "s";
+  if (!left) { $("undoB").disabled = true; undoDeadline = 0; setTimeout(() => lastDelivery && showDelivery(lastDelivery), 500); }
+}, 250);
+async function undoNow(id) {
+  $("undoB").disabled = true; $("undoB").textContent = "Undoing…";
+  try {
+    const d = await api(`/api/v1/deliveries/${id}/undo`, { method: "POST", headers: { "Idempotency-Key": crypto.randomUUID() } });
+    line("sys", "Undo (button): " + d.undo_summary);
+  } catch (e) { line("sys", "Undo refused: " + (e.error?.message || "error")); }
+  showDelivery(id);
+}
+// ---------------------------------------------------------------- dispatcher console (Phase 5)
+const KIND = { short_payment: "Short payment", high_value_damage: "Damage above ₹5,000", duplicate_order: "Possible duplicate order",
+               low_confidence: "Unclear audio", policy_exception: "Policy exception" };
+const rs = (x) => "₹" + ((x || 0) / 100).toLocaleString("en-IN");
+const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function card(a) {
+  const c = a.context || {};
+  const money = a.kind === "high_value_damage"
+    ? `<dt>Damaged</dt><dd>${c.damaged_qty} of ${c.ordered_qty}</dd><dt>Damage value</dt><dd>${rs(c.damage_value_paise)}</dd><dt>Accepted</dt><dd>${c.delivered_qty}</dd>`
+    : a.kind === "low_confidence"
+      ? `<dt>Audio confidence</dt><dd>${(c.confidence ?? 0).toFixed(2)} (needs 0.70)</dd><dt>Accepted</dt><dd>${c.delivered_qty} of ${c.ordered_qty}</dd><dt>Damaged</dt><dd>${c.damaged_qty}</dd>`
+      : `<dt>Accepted</dt><dd>${c.delivered_qty} of ${c.ordered_qty}</dd><dt>Damaged</dt><dd>${c.damaged_qty}</dd>`;
+  return `<div class="ap" id="ap-${a.id}"><span class="clock" data-exp="${a.expires_at}"></span>
+    <h3>${KIND[a.kind] || a.kind} · ${esc(c.customer_name)} · ${esc(c.order_code)}</h3>
+    <div class="why">${esc(a.reason)}</div>
+    <dl><dt>Driver</dt><dd>${esc(c.driver_name)} (${esc(c.driver_code)})</dd><dt>Invoice</dt><dd>${esc(c.invoice_number)} · ${rs(c.invoice_paise)}</dd>
+      ${money}<dt>Amount due</dt><dd>${rs(c.due_paise)}</dd><dt>Cash</dt><dd>${rs(c.cash_paise)}</dd><dt>UPI</dt><dd>${rs(c.upi_paise)}${c.upi_mode === "at_shop" ? " (at shop)" : ""}</dd>
+      <dt>Short</dt><dd>${rs(c.short_paise)}</dd><dt>Shop owes now</dt><dd>${rs(c.customer_outstanding_paise)}</dd><dt>Driver said yes</dt><dd>${c.driver_confirmed ? "yes" : "not yet"}</dd></dl>
+    <div class="act"><b>Approve allows:</b> ${esc(c.requested_action)}<br><b>Approve →</b> ${esc(c.on_approve)}<br><b>Reject →</b> ${esc(c.on_reject)}</div>
+    <div class="row" style="margin-top:8px"><button onclick="decide('${a.id}','approve',this)">Approve</button>
+      <button class="secondary" onclick="decide('${a.id}','reject',this)">Reject</button></div><div class="err"></div></div>`;
+}
+async function refreshQueue() {
+  try {
+    const [pending, all] = await Promise.all([api("/api/v1/approvals"), api("/api/v1/approvals?status=all")]);
+    $("queue").innerHTML = pending.length ? pending.map(card).join("") : "No approvals waiting.";
+    const done = all.filter(a => a.status !== "pending").slice(0, 3);
+    $("recent").innerHTML = done.length ? "<p class='hint'><b>Recently decided</b></p>" + done.map(a => `<div class="ap done">
+      <b>${KIND[a.kind] || a.kind}</b> · ${esc(a.context?.order_code)} — <b>${a.status}</b>
+      ${a.decided_by_name ? "by " + esc(a.decided_by_name) : a.status === "expired" ? "(timed out – nothing executed)" : ""}
+      ${a.decided_at ? "at " + new Date(a.decided_at).toLocaleTimeString("en-IN") : ""}${a.decision_note ? " · “" + esc(a.decision_note) + "”" : ""}</div>`).join("") : "";
+    tick();
+  } catch (e) { $("queue").textContent = "Could not load approvals: " + (e.error?.message || e.message || e); }
+}
+function tick() {
+  document.querySelectorAll(".clock[data-exp]").forEach(el => {
+    const left = Math.max(0, Math.round((new Date(el.dataset.exp) - Date.now()) / 1000));
+    el.textContent = left ? `times out in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : "timed out";
+  });
+}
+setInterval(tick, 1000);
+async function decide(id, decision, btn) {
+  const box = $("ap-" + id);
+  box?.querySelectorAll("button").forEach(b => b.disabled = true);   // one click: both buttons lock immediately
+  if (btn) btn.textContent = decision === "approve" ? "Approving…" : "Rejecting…";
+  try {
+    const out = await api(`/api/v1/approvals/${id}/decision`, { method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
+      body: JSON.stringify({ decision, note: decision === "reject" ? "Please call me" : null }) });
+    line("sys", `Dispatcher (${out.decided_by_name}) ${out.status} at ${new Date(out.decided_at).toLocaleTimeString("en-IN")}.`);
+  } catch (e) {
+    const msg = e.error?.message || "Could not save the decision";
+    if (box) box.querySelector(".err").textContent = msg;
+    line("sys", "Dispatcher: " + msg);
+  }
+  refreshQueue(); setTimeout(() => lastDelivery && showDelivery(lastDelivery), 600);
+}
+function dispatcherSocket() {
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  const dws = new WebSocket(`${proto}://${location.host}/ws/dispatcher`);
+  dws.onopen = () => { $("dlive").textContent = "· live"; refreshQueue(); };
+  dws.onmessage = ({ data }) => {
+    const m = JSON.parse(data);
+    if (m.type !== "event") return;
+    const a = m.event.action || "";
+    if (a.startsWith("approval.") || a === "delivery.committed" || a === "delivery.proposed" || a === "delivery.undone") {
+      refreshQueue();
+      if (lastDelivery) showDelivery(lastDelivery);
+    }
+  };
+  dws.onclose = () => { $("dlive").textContent = "· offline, retrying…"; setTimeout(dispatcherSocket, 2000); };
+}
+dispatcherSocket();
+async function verifyUpi(id, decision) {
+  await api(`/api/v1/payments/${id}/verify`, { method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
+    body: JSON.stringify({ decision, note: "checked in voice lab" }) });
+  line("sys", `Dispatcher: UPI ${decision === "received" ? "verified as received" : "NOT received – owed by the shop"}.`); showDelivery(lastDelivery);
+}
+async function payUpi(ref) {
+  await api(`/sandbox/upi/payment-links/${ref}/simulate-payment`, { method: "POST", headers: { "Idempotency-Key": crypto.randomUUID() } });
+  line("sys", "Sandbox: customer paid the UPI link."); showDelivery(lastDelivery);
+}
+function pick(r) { const { read_back, status, delivered, damaged, cash, upi, short, needs, next, saved, order, customer, answers, invoice_amount, ordered_qty } = r;
+  return Object.fromEntries(Object.entries({ order, customer, status, saved, delivered, damaged, cash, upi, short, ordered_qty, invoice_amount, read_back, needs, answers, next }).filter(([, v]) => v !== undefined && v !== null)); }
+function setMic(on) { micOn = on; $("mic").classList.toggle("live", on); $("mic").textContent = on ? "■" : "🎤";
+  if (!on && ws && ws.readyState === 1) ws.send(JSON.stringify({ type: "audio_end" })); }
+function teardown() {
+  setMic(false); $("mic").disabled = $("text").disabled = $("send").disabled = $("disconnect").disabled = true; $("connect").disabled = false;
+  try { micStream?.getTracks().forEach(t => t.stop()); inCtx?.close(); } catch {}
+  micStream = inCtx = null;
+}
+$("connect").onclick = connect;
+$("disconnect").onclick = () => ws?.send(JSON.stringify({ type: "stop" }));
+$("mic").onclick = () => setMic(!micOn);
+$("send").onclick = () => { const t = $("text").value.trim(); if (!t) return; staleAudio = performance.now() - lastAudioAt < 400; lastVoiced = performance.now(); awaiting = true; ws.send(JSON.stringify({ type: "text", text: t })); $("text").value = ""; };
+$("text").onkeydown = (e) => { if (e.key === "Enter") $("send").click(); };
+$("reset").onclick = () => api("/api/v1/demo/reset", { method: "POST", headers: { "Idempotency-Key": crypto.randomUUID() } }).then(() => { line("sys", "Demo data reset."); return loadDrivers(); }).catch(e => line("sys", "Reset failed: " + (e.message || JSON.stringify(e))));
+loadDrivers().catch(e => line("sys", "Could not load drivers: " + (e.message || JSON.stringify(e))));
+</script>
+</body>
+</html>

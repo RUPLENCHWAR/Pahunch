@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "Pahunch",
+    "slug": "pahunch",
+    "owner": "pahunch",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#101828",
+    "android": {
+      "package": "in.bugbusters.pahunch",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.INTERNET"
+      ]
+    },
+    "extra": {
+      "eas": {
+        "projectId": "73f268ec-8f63-469e-b7d4-403df9b3bb4e"
+      }
+    }
+  }
+}

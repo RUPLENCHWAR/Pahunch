@@ -1,0 +1,39 @@
+{
+  "expo": {
+    "name": "Pahunch",
+    "slug": "pahunch",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "in.bugbusters.pahunch",
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "name": "Pahunch Driver",
+      "shortName": "Pahunch",
+      "description": "Bolo, aur delivery close.",
+      "themeColor": "#101828",
+      "backgroundColor": "#F5F7FA",
+      "display": "standalone",
+      "orientation": "portrait",
+      "bundler": "metro",
+      "output": "single"
+    },
+    "backgroundColor": "#F5F7FA",
+    "experiments": {
+      "baseUrl": "/app"
+    }
+  }
+}
